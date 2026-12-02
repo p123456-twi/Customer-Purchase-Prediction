@@ -1,3 +1,20 @@
+## Live Demo
+
+Try the deployed application here:
+
+[Customer Purchase Prediction – Live App](https://customer-purchase-prediction-dfpizqkbjyk6kjg9ycdw6j.streamlit.app/)
+
+## Project Overview
+
+This machine learning application predicts whether a bank customer is likely to subscribe to a term deposit using customer and campaign-related information.
+
+The project includes:
+- Exploratory Data Analysis (EDA)
+- Data preprocessing and feature engineering
+- Logistic Regression and Random Forest model comparison
+- Model evaluation using Precision, Recall, F1-score, and ROC-AUC
+- Feature importance analysis
+- Interactive prediction interface built with Streamlit
 # Customer Purchase Prediction
 
 ## Project Overview
