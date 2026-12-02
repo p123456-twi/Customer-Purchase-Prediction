@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.streamlit/secrets.toml
+# Dataset archives and extracted duplicates
+data/*.zip
+data/extracted/
+
+# Old unused model file
+models/logistic_model.pkl
+# Trained model binaries (regenerate locally)
+models/*.pkl

@@ -1,0 +1,114 @@
+
+import pandas as pd
+import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score
+)
+
+# Load dataset
+df = pd.read_csv("data/bank.csv", sep=";")
+
+# Separate features and target
+# Duration is excluded to avoid target leakage
+X = df.drop(columns=["y", "duration"])
+y = df["y"].map({"no": 0, "yes": 1})
+
+# Identify feature types
+numeric_features = X.select_dtypes(
+    include=["int64", "float64"]
+).columns
+
+categorical_features = X.select_dtypes(
+    include=["object", "str"]
+).columns
+
+# Preprocessing
+numeric_pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler())
+])
+
+categorical_pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("encoder", OneHotEncoder(handle_unknown="ignore"))
+])
+
+preprocessor = ColumnTransformer([
+    ("numeric", numeric_pipeline, numeric_features),
+    ("categorical", categorical_pipeline, categorical_features)
+])
+
+# Split data once for fair comparison
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# Define models
+models = {
+    "Logistic Regression": LogisticRegression(
+        max_iter=1000,
+        class_weight="balanced"
+    ),
+
+    "Random Forest": RandomForestClassifier(
+        n_estimators=200,
+        class_weight="balanced",
+        random_state=42,
+        n_jobs=-1
+    )
+}
+
+results = []
+
+for name, classifier in models.items():
+
+    model = Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", classifier)
+    ])
+
+    print(f"\nTraining {name}...")
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+    probabilities = model.predict_proba(X_test)[:, 1]
+
+    results.append({
+        "Model": name,
+        "Accuracy": accuracy_score(y_test, predictions),
+        "Precision": precision_score(y_test, predictions),
+        "Recall": recall_score(y_test, predictions),
+        "F1 Score": f1_score(y_test, predictions),
+        "ROC-AUC": roc_auc_score(y_test, probabilities)
+    })
+
+    # Save each trained model
+    filename = name.lower().replace(" ", "_")
+    joblib.dump(model, f"models/{filename}.pkl")
+
+# Display comparison
+results_df = pd.DataFrame(results)
+
+print("\nMODEL COMPARISON")
+print("================")
+print(results_df.round(4).to_string(index=False))
+
+results_df.to_csv("models/model_comparison.csv", index=False)
+
+print("\nModels and comparison results saved!")
